@@ -1,0 +1,45 @@
+{
+  "group": [
+    {
+      "name": "Julian Lam",
+      "sfu_email": "jal47",
+      "contribution": {
+        "score": 20,
+        "comment": "Delegated the programming and did all the work that was needed. Worked on translating joystick movement to the UI, and worked on programming the UI itself."
+      }
+    },
+    {
+      "name": "Austin Liang",
+      "sfu_email": "ayl48",
+      "contribution": {
+        "score": 20,
+        "comment": "Configured the entirety of the Google Calendar API with the program, and seamlessly integrated it into the main code."
+      }
+    },
+    {
+      "name": "Matthew Lee",
+      "sfu_email": "mla454",
+      "contribution": {
+        "score": 20,
+        "comment": "Helped build the audio-related electronics and programmed the audio-playing code. Additionally helped around with general things."
+      }
+    },
+    {
+      "name": "Nicholas Ma",
+      "sfu_email": "ncm11",
+      "contribution": {
+        "score": 20,
+        "comment": "Reprogrammed the humidifier diffuser and handled all the programming related to the humidifier, including its logic."
+      }
+    },
+    {
+      "name": "Andy Mai",
+      "sfu_email": "kkm17",
+      "contribution": {
+        "score": 20,
+        "comment": "Created the enclosure of the alarm clock, accounting for many considerations, such as ventilation and cable organization. Also helped work on the general code."
+      }
+    }
+  ],
+  "confidential_comments": ""
+}
