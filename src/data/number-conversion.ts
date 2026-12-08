@@ -2,7 +2,7 @@ export const formatMillions = (value: number): string => {
     let convertedValue: number;
     if (value < 1) {
         convertedValue = value*1000;
-        return `${(convertedValue / 1_000_000).toFixed(2)}K`;
+        return `${(convertedValue).toFixed(2)}K`;
     }
 
     else if (value < 1000) {

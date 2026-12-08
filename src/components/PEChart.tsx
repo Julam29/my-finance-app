@@ -2,41 +2,43 @@ import { useState, useEffect } from 'react'
 import { Line } from 'react-chartjs-2'
 import {
   Chart, LineController, LineElement, PointElement,
-  LinearScale, Title, CategoryScale, Tooltip, Legend
+  LinearScale, Title, CategoryScale, Tooltip, Legend, Filler
 } from 'chart.js'
-import { getPEHistory } from '../data/pe-data'
-import type { earningsReport } from '../data/stock-data'
-import type { peHistory } from '../data/pe-data'
+import { getPEHistory, type peHistory, type PERange } from '../data/pe-data'
 
-Chart.register(LineController, LineElement, PointElement, LinearScale, Title, CategoryScale, Tooltip, Legend)
+Chart.register(LineController, LineElement, PointElement, LinearScale, Title, CategoryScale, Tooltip, Legend, Filler)
 
 interface Props {
   ticker: string
-  earnings: earningsReport[]
 }
 
-type Range = '6M' | '1Y' | '5Y'
-
-const rangeConfig: Record<Range, { interval: string; outputsize: number }> = {
-  '6M': { interval: '1week',  outputsize: 26 },
-  '1Y': { interval: '1week',  outputsize: 52 },
-  '5Y': { interval: '1month', outputsize: 60 },
-}
-
-const PEChart = ({ ticker, earnings }: Props) => {
-  const [range, setRange] = useState<Range>('1Y')
+const PEChart = ({ ticker }: Props) => {
+  const [range, setRange] = useState<PERange>('1Y')
   const [peData, setPEData] = useState<peHistory[]>([])
   const [loading, setLoading] = useState<boolean>(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
+
     const fetchPE = async () => {
       setLoading(true)
-      const { interval, outputsize } = rangeConfig[range]
-      const data = await getPEHistory(ticker, earnings, interval, outputsize)
-      setPEData(data)
-      setLoading(false)
+      setError(null)
+      try {
+        const data = await getPEHistory(ticker, range, controller.signal)
+        setPEData(data)
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === 'AbortError') return
+        setError('Could not load P/E history — is server.py running?')
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+      }
     }
+
     fetchPE()
+    return () => controller.abort()
   }, [range, ticker])
 
   const data = {
@@ -44,29 +46,71 @@ const PEChart = ({ ticker, earnings }: Props) => {
     datasets: [{
       label: `${ticker} P/E Ratio`,
       data: peData.map(p => p.pe),
-      borderColor: 'tomato',
-      backgroundColor: 'rgba(255, 99, 71, 0.2)',
-      fill: true
+      borderColor: '#2463e2',
+      backgroundColor: 'rgba(36, 99, 226, 0.12)',
+      fill: true,
+      pointRadius: 0,
+      tension: 0.3,
+      borderWidth: 2,
+      pointHoverRadius: 6,
+      pointHoverBackgroundColor: '#2463e2',
+      pointHoverBorderColor: '#fff',
+      pointHoverBorderWidth: 2,
     }]
   }
 
   const options = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: {
+      mode: 'nearest' as const,
+      intersect: false,
+      axis: 'x' as const,
+    },
     plugins: {
+      legend: { display: false },
       tooltip: {
         enabled: true,
         callbacks: {
-          title: (items: any) => `Date: ${items[0].label}`,
-          label: (item: any) => `P/E: ${item.raw}`
+          title: (items: any) => items[0].label,
+          label: (item: any) => `P/E: ${Number(item.raw).toFixed(2)}x`
+        }
+      }
+    },
+    scales: {
+      x: {
+        ticks: {
+          maxTicksLimit: 6,
+          maxRotation: 0,
+        },
+        grid: { display: false }
+      },
+      y: {
+        grid: { color: '#f0f0f0' },
+        ticks: {
+          callback: (value: number | string) => `${value}x`
         }
       }
     }
   }
 
-  const ranges: Range[] = ['6M', '1Y', '5Y']
+  const ranges: PERange[] = ['6M', '1Y', '5Y']
 
   return (
     <div>
-      <div>
+      {loading ? (
+        <p className="metricLabel">Loading P/E chart...</p>
+      ) : error ? (
+        <p className="metricLabel" style={{ color: '#d60a22' }}>{error}</p>
+      ) : peData.length === 0 ? (
+        <p className="metricLabel">Not enough positive earnings data to calculate P/E history</p>
+      ) : (
+        <div className="peChartCanvas">
+          <Line data={data} options={options} />
+        </div>
+      )}
+
+      <div className="chart-styles">
         {ranges.map(r => (
           <button
             key={r}
@@ -77,12 +121,6 @@ const PEChart = ({ ticker, earnings }: Props) => {
           </button>
         ))}
       </div>
-      {loading
-        ? <p>Loading P/E chart...</p>
-        : peData.length === 0
-          ? <p>Not enough earnings data to calculate P/E history</p>
-          : <Line data={data} options={options} />
-      }
     </div>
   )
 }

@@ -2,7 +2,8 @@ import { groq } from '../groqClient'
 
 export async function describeCompany(ticker: string, companyName: string) {
   const response = await groq.chat.completions.create({
-    model: 'meta-llama/llama-4-scout-17b-16e-instruct',
+    model: 'qwen/qwen3.8-27b',
+    reasoning_effort: "none",
     messages: [
       {
         role: 'system',
@@ -14,5 +15,7 @@ export async function describeCompany(ticker: string, companyName: string) {
       }
     ]
   })
-  return response.choices[0].message.content
+  const raw = response.choices[0].message.content ?? ''
+  const description = raw.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
+  return description
 }

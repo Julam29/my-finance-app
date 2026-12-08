@@ -24,3 +24,13 @@ dist-ssr
 *.sw?
 
 .env
+.env.*
+backend/.env
+
+backend/finance.db
+
+__pycache__/
+backend/__pycache__/
+*.pyc
+temp.pdf
+tempCodeRunnerFile.python

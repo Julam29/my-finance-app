@@ -26,6 +26,15 @@ export interface futureEPS {
 }
 
 export interface basicData {
+  roe: number       
+  roa: number          
+  currentRatio: number  
+  debtToEquity: number   
+  epsGrowthYoy: number    
+  epsTTM: number
+  beta: number
+  week52High: number
+  week52Low: number
   revenuePerShare: number
   grossMargin: number
   operatingMargin: number
@@ -35,6 +44,11 @@ export interface basicData {
   pegRatio: number
   revGrowth_5yr: number
   revGrowth_yoy: number 
+  psRatio: number
+  pfcfRatio: number
+  dividendYield: number
+  dividendPerShare: number
+  payoutRatio: number
 }
 
 export interface companyProfile {
@@ -58,6 +72,10 @@ export interface dataFormat {
   forwardEPS: futureEPS
   basicData: basicData
   companyInfo: companyProfile
+  open: number
+  prevClose: number
+  dayHigh: number
+  dayLow: number
 }
 
 export const getHistoricalPrices = async (
@@ -99,6 +117,7 @@ export async function getBasicData(ticker: string): Promise<basicData> {
   const { data } = await api.companyBasicFinancials(ticker, 'all');
   const metric = data?.metric as Record<string, unknown>;
   console.log("Raw Basic Financials Data:", data)
+  console.log("METRICS", metric)
   // const revPerShare = metric?.revenuePerShareTTM;
   return {
     revenuePerShare: typeof metric?.revenuePerShareTTM === 'number' ? metric.revenuePerShareTTM : 0,
@@ -108,8 +127,41 @@ export async function getBasicData(ticker: string): Promise<basicData> {
     evEBITDA: typeof metric?.evEbitdaTTM === 'number' ? metric.evEbitdaTTM : 0,
     pbRatio: typeof metric?.pb === 'number' ? metric.pb : 0,
     pegRatio: typeof metric?.pegTTM === 'number' ? metric.pegTTM : 0,
+    psRatio: typeof metric?.psTTM === 'number' ? metric.psTTM : 0,
+    pfcfRatio: typeof metric?.pfcfShareTTM === 'number' ? metric.pfcfShareTTM : 0,
+    dividendYield:
+      typeof metric?.dividendYieldIndicatedAnnual === 'number'
+      ? metric.dividendYieldIndicatedAnnual
+      : 0,
+    dividendPerShare:
+      typeof metric?.dividendsPerShareTTM === 'number'
+      ? metric.dividendsPerShareTTM
+      : typeof metric?.dividendPerShareAnnual === 'number'
+        ? metric.dividendPerShareAnnual
+        : 0,
+    payoutRatio:
+      typeof metric?.payoutRatioTTM === 'number'
+        ? metric.payoutRatioTTM
+        : typeof metric?.payoutRatioAnnual === 'number'
+          ? metric.payoutRatioAnnual
+          : 0,
     revGrowth_5yr: typeof metric?.revenueGrowth5Y === 'number' ? metric.revenueGrowth5Y : 0,
-    revGrowth_yoy: typeof metric?.revenueGrowthQuarterlyYoy === 'number' ? metric.revenueGrowthQuarterlyYoy : 0
+    revGrowth_yoy: typeof metric?.revenueGrowthQuarterlyYoy === 'number' ? metric.revenueGrowthQuarterlyYoy : 0,
+    roe: typeof metric?.roeTTM === 'number' ? metric.roeTTM : 0,
+    roa: typeof metric?.roaTTM === 'number' ? metric.roaTTM : 0,
+    currentRatio: typeof metric?.currentRatioAnnual === 'number' ? metric.currentRatioAnnual : 0,
+    debtToEquity:
+    typeof metric?.['totalDebt/totalEquityQuarterly'] === 'number'
+      ? metric['totalDebt/totalEquityQuarterly']
+      : typeof metric?.['totalDebt/totalEquityAnnual'] === 'number'
+        ? metric['totalDebt/totalEquityAnnual']
+        : 0,
+    epsGrowthYoy: typeof metric?.epsGrowthTTMYoy === 'number' ? metric.epsGrowthTTMYoy : 0,
+    epsTTM: typeof metric?.epsTTM === 'number' ? metric.epsTTM : 0,
+    beta: typeof metric?.beta === 'number' ? metric.beta : 0,
+    week52High: typeof metric?.['52WeekHigh'] === 'number' ? metric['52WeekHigh'] : 0,
+    week52Low: typeof metric?.['52WeekLow'] === 'number' ? metric['52WeekLow'] : 0
+  
   }
 }
 
@@ -147,11 +199,17 @@ export async function stockData(ticker: string): Promise<dataFormat> {
   // const to = today.toISOString().split('T')[0]
   // getKDRatio(ticker)
   const { data: quoteData } = await api.quote(ticker)
+  const companyInfo = await getCompanyInfo(ticker)
+  
+  if (!quoteData?.c || !companyInfo.name) {
+    throw new Error(`Ticker "${ticker}" not found`)
+  }
+
   const { data: earningsData } = await api.companyEarnings(ticker, 20)
   const historicalPrices = await getHistoricalPrices(ticker)
   const forwardEPS = await getForwardEPS(ticker)
   const basicData = await getBasicData(ticker)
-  const companyInfo = await getCompanyInfo(ticker)
+  
   console.log(companyInfo)
   // getCompanyInfo(ticker)
   // console.log("basicData:", basicData)
@@ -166,6 +224,10 @@ export async function stockData(ticker: string): Promise<dataFormat> {
     currentPrice: quoteData.c ?? 0,
     priceChange: quoteData.d ?? 0,
     priceChangePercent: quoteData.dp ?? 0,
+    open: quoteData.o ?? 0,
+    prevClose: quoteData.pc ?? 0,
+    dayHigh: quoteData.h ?? 0,
+    dayLow: quoteData.l ?? 0,
     earnings: earningsData?.map((e: any) => ({
       actual: e.actual ?? 0,
       estimate: e.estimate ?? 0,
