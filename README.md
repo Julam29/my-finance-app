@@ -1,5 +1,7 @@
 # Personal Stock Quote
 
+**Personal Stock Quote** is a full-stack equity research and AI financial statement analysis platform built with React, TypeScript, Python (Flask), and SQLite. It brings together live stock quotes, interactive price and historical P/E charts, and sector-relative fundamental benchmarks alongside an AI-powered PDF earnings analyzer. Analyzed reports are saved in a normalized relational database, making it easy to track and compare quarterly deliverables—such as revenue, margins, free cash flow, EPS, and overall grades—over time or across competing companies.v
+
 ## Home Page:
 ### Price History + Data 
 ![Stock Quote Page](media/HomePage%20-%20Price%20History.png)
